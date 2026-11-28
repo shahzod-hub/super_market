@@ -32,6 +32,8 @@
         <h2>Kirish</h2>
         <p class="hint">Hisobingiz yo'qmi? <RouterLink to="/signup">Ro'yxatdan o'ting</RouterLink></p>
 
+        <GoogleAuthButton />
+
         <label class="field">
           <span>Email</span>
           <input v-model.trim="email" type="email" autocomplete="email" placeholder="siz@mail.com" required />
@@ -67,7 +69,8 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import api, { resolveApiError } from '../api.js'
+import { usersApi, resolveApiError } from '../api.js'
+import GoogleAuthButton from '../components/GoogleAuthButton.vue'
 
 const router = useRouter()
 
@@ -103,7 +106,7 @@ async function signIn() {
   loading.value = true
 
   try {
-    const response = await api.post('/auth/login', null, {
+    const response = await usersApi.post('/users/login', null, {
       params: { email: email.value, password: password.value }
     })
 

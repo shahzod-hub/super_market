@@ -3,7 +3,9 @@
     <section class="panel">
       <form class="card" @submit.prevent="signUp" novalidate>
         <h2>Ro'yxatdan o'tish</h2>
-        <p class="hint">Hisobingiz bormi? <RouterLink to="/signin">Kirish</RouterLink></p>
+        <p class="hint">Hisobingiz bormi? <RouterLink to="/signIn">Kirish</RouterLink></p>
+
+        <GoogleAuthButton />
 
         <label class="field">
           <span>To'liq ism</span>
@@ -72,7 +74,8 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import api, { resolveApiError } from '../api.js'
+import { usersApi, resolveApiError } from '../api.js'
+import GoogleAuthButton from '../components/GoogleAuthButton.vue'
 
 const router = useRouter()
 
@@ -87,14 +90,19 @@ async function signUp() {
   errorMessage.value = ''
   loading.value = true
   try {
-    const response = await api.post('/auth/signUp', {
+    const response = await usersApi.post('/users/signUp', {
       name: name.value,
       email: email.value,
       password: password.value
     })
 
+    if (response.data !== true) {
+      errorMessage.value = "Bu email bilan hisob mavjud. Kirish sahifasidan urinib ko'ring."
+      return
+    }
+
     console.log("Ro'yxatdan o'tdi:", response.data)
-    router.push('/signin')
+    router.push('/signIn')
   } catch (error) {
     console.error('Sign up xatosi:', error)
     errorMessage.value = resolveApiError(error, "Ro'yxatdan o'tishda xatolik yuz berdi.")

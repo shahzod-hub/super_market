@@ -1,11 +1,6 @@
 <template>
   <div class="orders-page">
-    <header class="page-header">
-      <div class="header-inner">
-        <RouterLink to="/" class="brand">velox<span>.</span></RouterLink>
-        <RouterLink to="/" class="back-link">← Bosh sahifa</RouterLink>
-      </div>
-    </header>
+    <AppHeader />
 
     <main class="page-content">
       <section class="orders-wrap">
@@ -23,7 +18,7 @@
           <div class="empty-icon">📦</div>
           <h2>Kirish kerak</h2>
           <p>Buyurtmalarni ko‘rish uchun hisobga kiring yoki ro‘yxatdan o‘ting.</p>
-          <RouterLink to="/signin" class="primary-btn">Kirish</RouterLink>
+          <RouterLink to="/signIn" class="primary-btn">Kirish</RouterLink>
         </div>
         <div v-else-if="orders.length === 0" class="empty-state">
           <div class="empty-icon">🧾</div>
@@ -85,7 +80,8 @@
 
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import api, { normalizeListResponse, resolveApiError } from '../api.js'
+import AppHeader from '@/components/AppHeader.vue'
+import { ordersApi, normalizeListResponse, resolveApiError } from '../api.js'
 import { orderStatusLabel, readOrdersCacheForUser } from '../orderStatus.js'
 
 const currentUser = ref(null)
@@ -152,7 +148,7 @@ async function fetchOrders() {
       orders.value = cachedOrders
     }
 
-    const response = await api.get('/orders/getAll')
+    const response = await ordersApi.get('/orders/getAll')
     const filtered = normalizeListResponse(response.data)
       .filter((item) => String(item.userId) === String(currentUser.value.id))
     const cacheMap = new Map(cachedOrders.map((item) => [String(item.id), item]))
