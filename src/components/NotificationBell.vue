@@ -54,7 +54,7 @@
 
 <script setup>
 import { computed, onMounted, onUnmounted, ref } from 'vue'
-import api, { resolveApiError } from '../api.js'
+import { notificationsApi, resolveApiError } from '../api.js'
 import { useNotification } from '../composables/useNotification.js'
 
 const root = ref(null)
@@ -86,7 +86,7 @@ async function fetchServerNotifications() {
   }
   const requestedUserId = currentUserId.value
   try {
-    const response = await api.get(`/notifications/user/${requestedUserId}`)
+    const response = await notificationsApi.get(`/notifications/user/${requestedUserId}`)
     if (!Array.isArray(response.data)) throw new Error('Bildirishnomalar ro‘yxati noto‘g‘ri formatda.')
     if (requestedUserId !== currentUserId.value) return
     serverNotifications.value = response.data.map((notification) => ({
@@ -127,7 +127,7 @@ async function markNotificationAsRead(id) {
     return
   }
   try {
-    const response = await api.put(`/notifications/${id}/read`)
+    const response = await notificationsApi.put(`/notifications/${id}/read`)
     if (response.data !== true) throw new Error('Bildirishnoma o‘qilgan deb belgilanmadi.')
     serverNotifications.value = serverNotifications.value.map((notification) =>
       notification.id === id ? { ...notification, read: true } : notification
@@ -145,7 +145,7 @@ async function removeVisibleNotification(id) {
     return
   }
   try {
-    const response = await api.delete(`/notifications/${id}`)
+    await notificationsApi.delete(`/notifications/${id}`)
     if (response.data !== true) throw new Error('Bildirishnoma o‘chirilmadi.')
     serverNotifications.value = serverNotifications.value.filter((notification) => notification.id !== id)
     notificationError.value = ''
@@ -238,5 +238,5 @@ onUnmounted(() => {
 .dropdown-actions button{min-height:36px;border:0;border-radius:8px;background:transparent;color:#514d47;text-align:left;padding:0 10px;font:600 11px 'DM Sans',sans-serif;cursor:pointer}
 .dropdown-actions button:hover:not(:disabled){background:#f0ede8;color:#171717}
 .dropdown-actions button:disabled{opacity:.45;cursor:not-allowed}
-@media(max-width:560px){.notification-dropdown{position:fixed;top:76px;right:12px;width:calc(100vw - 24px);max-height:calc(100vh - 92px)}}
+@media(max-width:560px){.notification-dropdown{position:fixed;top:68px;right:12px;width:calc(100vw - 24px);max-height:calc(100vh - 84px)}}
 </style>

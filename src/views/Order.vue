@@ -1,7 +1,7 @@
 <template>
   <div class="order-page">
+    <AppHeader />
     <header class="page-head">
-      <RouterLink to="/" class="brand">Velox<span>Shoop</span></RouterLink>
       <div class="page-title">
         <h1>Savat</h1>
         <span>{{ itemCount }} ta mahsulot</span>
@@ -66,7 +66,7 @@
         <p v-if="createError" class="error">{{ createError }}</p>
         <p v-if="createSuccess" class="success">Buyurtma muvaffaqiyatli qabul qilindi!</p>
 
-        <RouterLink v-if="!currentUser && cart.length" to="/signin" class="submit checkout-link">Davom etish uchun kiring</RouterLink>
+        <RouterLink v-if="!currentUser && cart.length" to="/signIn" class="submit checkout-link">Davom etish uchun kiring</RouterLink>
         <button v-else class="submit" type="button" :disabled="creating || cart.length === 0 || !deliveryLocation" @click="createOrder">
           {{ creating ? 'Yuborilmoqda...' : 'Buyurtmani rasmiylashtirish' }}
         </button>
@@ -109,10 +109,11 @@
 
 <script setup>
 import { ref, computed, onMounted, onUnmounted } from 'vue'
+import AppHeader from '@/components/AppHeader.vue'
 import { useRoute } from 'vue-router'
 import L from 'leaflet'
 import 'leaflet/dist/leaflet.css'
-import api, { resolveApiError } from '../api.js'
+import { ordersApi, productsApi, resolveApiError } from '../api.js'
 import { readCart, writeCart } from '../cart.js'
 import { orderStatusLabel } from '../orderStatus.js'
 
@@ -192,7 +193,7 @@ function removeItem(productId) {
 async function addRouteProduct(productId) {
   if (cart.value.some((item) => item.id === productId)) return
   try {
-    const response = await api.get(`/products/getById/${productId}`)
+    const response = await productsApi.get(`/products/getById/${productId}`)
     if (response.data) {
       cart.value.push({ ...response.data, cartQuantity: 1 })
       saveCart()
@@ -220,15 +221,15 @@ async function createOrder() {
   try {
     for (const item of [...cart.value]) {
       while (item.cartQuantity > 0) {
-        const response = await api.post('/orders/create', {
-          userId: currentUser.value.id,
-          productId: item.id,
-          deliveryAddress: DELIVERY_ADDRESS,
-          deliveryLatitude: deliveryLocation.value.latitude,
-          deliveryLongitude: deliveryLocation.value.longitude
+        const response = await ordersApi.post('/orders/create', null, {
+          params: {
+            user_id: currentUser.value.id,
+            product_id: item.id
+          }
         })
 
-        if (response.data !== true) throw new Error('Buyurtma yaratilmadi')
+        const createdOrder = response.data
+        if (!createdOrder?.id) throw new Error('Buyurtma yaratilmadi.')
 
         createdCount += 1
         item.cartQuantity -= 1
@@ -236,6 +237,15 @@ async function createOrder() {
           cart.value = cart.value.filter((entry) => entry.id !== item.id)
         }
         saveCart()
+
+        const updateResponse = await ordersApi.put(`/orders/update/${createdOrder.id}`, {
+          ...createdOrder,
+          deliveryAddress: DELIVERY_ADDRESS,
+          deliveryLatitude: deliveryLocation.value.latitude,
+          deliveryLongitude: deliveryLocation.value.longitude
+        })
+
+        if (updateResponse.data !== true) throw new Error('Yetkazib berish manzili buyurtmaga saqlanmadi.')
       }
     }
 
@@ -243,8 +253,8 @@ async function createOrder() {
   } catch (error) {
     console.error('Buyurtma yaratish xatosi:', error)
     createError.value = createdCount
-      ? `${createdCount} ta buyurtma qabul qilindi, qolgan mahsulotlar savatda saqlandi.`
-      : "Buyurtma yuborishda xatolik yuz berdi. Qaytadan urinib ko'ring."
+      ? `${createdCount} ta buyurtma yaratildi, ammo manzilni yoki qolgan buyurtmalarni saqlashda xatolik yuz berdi. Savatdagi qolgan mahsulotlar saqlandi.`
+      : resolveApiError(error, "Buyurtma yuborishda xatolik yuz berdi. Qaytadan urinib ko'ring.")
   } finally {
     creating.value = false
   }
@@ -255,7 +265,7 @@ async function lookupOrder() {
   foundOrder.value = null
   lookupLoading.value = true
   try {
-    const response = await api.get(`/orders/getById/${lookupId.value}`)
+    const response = await ordersApi.get(`/orders/getById/${lookupId.value}`)
     if (!response.data) {
       lookupError.value = "Bunday buyurtma topilmadi."
       return
@@ -276,7 +286,7 @@ async function cancelOrder() {
   if (!foundOrder.value) return
   cancelling.value = true
   try {
-    await api.delete(`/orders/delete/${foundOrder.value.id}`)
+    await ordersApi.delete(`/orders/delete/${foundOrder.value.id}`)
     foundOrder.value = null
     lookupId.value = ''
   } catch (error) {
